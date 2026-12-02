@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkulator Cetak Buku</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical print-shop tool, quick and clear
+   IDEA: a printer's order slip (nota cetak) with the total stamped large
+   PICTURE: the live total slip beside the form, with its cost breakdown
+   COLOUR and TYPE: paper white, ink navy, process magenta accent; Archivo + Inter
+   LAYOUT: form left, sticky slip right; stacks below 760px */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f5f7,#0f1420);--card:light-dark(#fff,#172033);--ink:light-dark(#111a2e,#eef1f7);
+--mute:light-dark(#5b6476,#a3acbd);--line:light-dark(#dde1e8,#2a3550);--acc:#d6246e;--cy:light-dark(#0a7fb5,#4fb8e8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1080px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+h1{font:800 clamp(30px,4.5vw,44px)/1.05 Archivo,sans-serif;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 28px}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,28px)}
+.f{margin-bottom:18px}.f:last-child{margin-bottom:0}
+label,.lbl{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.hint{font-weight:400;color:var(--mute);font-size:13px}
+select,input{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 12px;height:46px}
+select:focus,input:focus,.seg input:focus-visible+span{outline:3px solid color-mix(in srgb,var(--cy) 45%,transparent);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg label{margin:0;font-weight:500;font-size:15px;cursor:pointer}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.seg input:checked+span{border-color:var(--ink);background:var(--ink);color:var(--card)}
+.slip{position:sticky;top:16px;border-top:6px solid var(--acc)}
+.slip h2{font:700 15px Archivo,sans-serif;margin:0;color:var(--mute)}
+.big{font:800 clamp(36px,6vw,54px)/1.05 Archivo,sans-serif;margin:6px 0 2px;white-space:nowrap;overflow-wrap:normal}
+.per{color:var(--mute);margin:0 0 18px}.per b{color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:8px 0;border-bottom:1px dashed var(--line);vertical-align:top}
+td:last-child{text-align:right;white-space:nowrap;padding-left:12px}
+tr.tot td{border-bottom:0;font-weight:700;padding-top:12px}
+.calc{display:block;color:var(--mute);font-size:13px}
+.note{font-size:13px;color:var(--mute);margin:16px 0 0}
+.btns{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+button{font:600 15px Inter,sans-serif;height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.hide{display:none}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.slip{position:static;order:-1}}
+@media(max-width:420px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Kalkulator cetak buku</h1>
+  <p class="sub">Isi spesifikasi buku, harga langsung dihitung dari price list.</p>
+
+  <div class="grid">
+    <form class="card" id="frm" autocomplete="off">
+      <div class="row">
+        <div class="f">
+          <label for="list">Price list</label>
+          <select id="list"></select>
+        </div>
+        <div class="f">
+          <label for="size">Ukuran</label>
+          <select id="size"></select>
+        </div>
+      </div>
+
+      <div class="f">
+        <span class="lbl">Jenis isi</span>
+        <div class="seg" id="isi">
+          <label><input type="radio" name="isi" value="bw" checked><span>Hitam putih</span></label>
+          <label><input type="radio" name="isi" value="sis"><span>BW + sisipan warna</span></label>
+          <label><input type="radio" name="isi" value="full"><span>Full warna</span></label>
+        </div>
+      </div>
+
+      <div class="f hide" id="kualitasF">
+        <span class="lbl">Kualitas warna</span>
+        <div class="seg">
+          <label><input type="radio" name="kual" value="prem" checked><span>Premium</span></label>
+          <label><input type="radio" name="kual" value="eko"><span>Ekonomis</span></label>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="f">
+          <label for="hal">Jumlah halaman <span class="hint">total</span></label>
+          <input id="hal" type="number" inputmode="numeric" min="1" value="200">
+        </div>
+        <div class="f hide" id="warnaF">
+          <label for="hw">Halaman berwarna</label>
+          <input id="hw" type="number" inputmode="numeric" min="0" value="10">
+        </div>
+      </div>
+
+      <div class="f">
+        <span class="lbl">Cover</span>
+        <div class="seg">
+          <label><input type="radio" name="cov" value="soft" checked><span>Soft cover</span></label>
+          <label><input type="radio" name="cov" value="hard"><span>Hard cover</span></label>
+        </div>
+      </div>
+
+      <div class="f">
+        <label for="qty">Jumlah eksemplar</label>
+        <input id="qty" type="number" inputmode="numeric" min="1" value="1">
+      </div>
+    </form>
+
+    <aside class="card slip" aria-live="polite">
+      <h2>Total harga</h2>
+      <div class="big" id="total">Rp0</div>
+      <p class="per" id="per"></p>
+      <table><tbody id="rinci"></tbody></table>
+      <div class="btns">
+        <button type="button" class="pri" id="copy">Salin rincian</button>
+        <button type="button" id="reset">Reset</button>
+      </div>
+      <p class="note" id="msg">Rumus: (halaman × harga per halaman) + cover, lalu × jumlah eksemplar. Diskon per jumlah cetak belum dihitung karena tabelnya di spreadsheet masih kosong.</p>
+    </aside>
+  </div>
+</div>
+
+<script>
+{
+// Data dari spreadsheet "Price List Harga Cetak Buku" (Sheet1)
+// [list, ukuran, BW, premSisipan, premFull, ekoSisipan, ekoFull, soft, hard]
+const DATA=[
+["Eksternal","A6",35,400,250,400,200,5000,12000],
+["Eksternal","A5",60,800,400,500,300,8000,15000],
+["Eksternal","13x19",60,800,400,500,300,8000,15000],
+["Eksternal","13x20",60,800,400,500,300,8000,15000],
+["Eksternal","14x20",60,800,400,500,300,8000,15000],
+["Eksternal","14x21",60,800,400,500,300,8000,15000],
+["Eksternal","14,5x21",60,800,400,500,300,8000,15000],
+["Eksternal","15x23",70,800,400,500,300,8500,16000],
+["Eksternal","15,5x23 Unesco",80,800,400,500,300,9000,16000],
+["Eksternal","16x22",110,800,400,500,300,10000,18000],
+["Eksternal","B5",120,1500,800,650,400,10000,18000],
+["Eksternal","A4",130,1500,800,650,400,10000,18000],
+["Pak Umar","A6",35,400,250,400,200,5000,12000]
+];
+const $=id=>document.getElementById(id);
+const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
+const num=(el,min)=>Math.max(min,Math.floor(Number(el.value)||0));
+const val=name=>document.querySelector(`input[name=${name}]:checked`).value;
+const lists=[...new Set(DATA.map(r=>r[0]))];
+$("list").innerHTML=lists.map(l=>`<option>${l}</option>`).join("");
+function fillSizes(){
+  const cur=$("size").value;
+  const s=DATA.filter(r=>r[0]===$("list").value).map(r=>r[1]);
+  $("size").innerHTML=s.map(x=>`<option>${x}</option>`).join("");
+  if(s.includes(cur))$("size").value=cur;
+}
+let lastText="";
+function calc(){
+  const r=DATA.find(d=>d[0]===$("list").value&&d[1]===$("size").value);
+  const isi=val("isi"),kual=val("kual"),cov=val("cov");
+  $("kualitasF").classList.toggle("hide",isi==="bw");
+  $("warnaF").classList.toggle("hide",isi!=="sis");
+  const hal=num($("hal"),1),qty=num($("qty"),1);
+  let hw=Math.min(num($("hw"),0),hal);
+  const [, ,bw,ps,pf,es,ef,soft,hard]=r;
+  const rows=[];
+  let isiCost=0;
+  if(isi==="bw"){isiCost=hal*bw;rows.push(["Isi hitam putih",`${hal} hal × ${rp(bw)}`,isiCost]);}
+  else if(isi==="full"){const h=kual==="prem"?pf:ef;isiCost=hal*h;rows.push([`Isi full warna ${kual==="prem"?"premium":"ekonomis"}`,`${hal} hal × ${rp(h)}`,isiCost]);}
+  else{const h=kual==="prem"?ps:es,b=hal-hw;
+    rows.push(["Isi hitam putih",`${b} hal × ${rp(bw)}`,b*bw]);
+    rows.push([`Sisipan warna ${kual==="prem"?"premium":"ekonomis"}`,`${hw} hal × ${rp(h)}`,hw*h]);
+    isiCost=b*bw+hw*h;}
+  const c=cov==="soft"?soft:hard;
+  rows.push([cov==="soft"?"Soft cover":"Hard cover","per buku",c]);
+  const per=isiCost+c,tot=per*qty;
+  rows.push(["Harga per buku","",per]);
+  $("rinci").innerHTML=rows.map((x,i)=>`<tr${i===rows.length-1?' class="tot"':''}><td>${x[0]}${x[1]?`<span class="calc">${x[1]}</span>`:""}</td><td>${rp(x[2])}</td></tr>`).join("");
+  $("total").textContent=rp(tot);
+  $("per").innerHTML=`<b>${qty}</b> eksemplar × <b>${rp(per)}</b>`;
+  lastText=[`Cetak buku ${r[1]} (${r[0]})`,...rows.map(x=>`${x[0]}${x[1]?" ("+x[1]+")":""}: ${rp(x[2])}`),`Jumlah: ${qty} eksemplar`,`TOTAL: ${rp(tot)}`].join("\n");
+  try{localStorage.setItem("kcb",JSON.stringify({l:$("list").value,s:$("size").value,isi,kual,cov,hal,hw,qty}))}catch(e){}
+}
+function setRadio(n,v){const el=document.querySelector(`input[name=${n}][value="${v}"]`);if(el)el.checked=true;}
+function load(){
+  let s=null;try{s=JSON.parse(localStorage.getItem("kcb"))}catch(e){}
+  if(s&&lists.includes(s.l)){$("list").value=s.l;fillSizes();$("size").value=s.s;setRadio("isi",s.isi);setRadio("kual",s.kual);setRadio("cov",s.cov);$("hal").value=s.hal;$("hw").value=s.hw;$("qty").value=s.qty;}
+  else fillSizes();
+  if(!$("size").value)fillSizes();
+}
+$("list").addEventListener("change",()=>{fillSizes();calc();});
+$("frm").addEventListener("input",calc);
+$("frm").addEventListener("change",calc);
+$("frm").addEventListener("submit",e=>e.preventDefault());
+$("reset").addEventListener("click",()=>{$("list").value="Eksternal";fillSizes();$("size").value="A6";setRadio("isi","bw");setRadio("kual","prem");setRadio("cov","soft");$("hal").value=200;$("hw").value=10;$("qty").value=1;calc();});
+$("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(lastText);$("copy").textContent="Tersalin ✓";}catch(e){$("copy").textContent="Gagal menyalin";}setTimeout(()=>$("copy").textContent="Salin rincian",1800);});
+load();calc();
+}
+</script>
+</body>
+</html>
